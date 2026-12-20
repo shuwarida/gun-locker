@@ -1,0 +1,39 @@
+From plugin/ttpf.cpp:
+
+The rANS lane decoder, the BCPack BC7 block rebuild, the Gfx10 mip layout / detiling and the BC7 / BC1 pixel decoding
+below are a C++ port of bcpack-rs (src/rans.rs, format.rs, bc7.rs, ttpf.rs, texture.rs, pixels.rs; data/bc7.json):
+
+bcpack-rs by Ahmet Dedeler (https://github.com/Ahmet-Dedeler, https://ahmetdedeler.com)
+Source: https://github.com/Ahmet-Dedeler/bcpack-rs
+SPDX-License-Identifier: MIT OR Apache-2.0
+If you copy, vendor or port this file, keep this header and credit bcpack-rs in your README.
+
+bcpack-rs's Gfx10 detiling and mip-tail placement follow paryzius' ttpf-viewer; its RDS5/ETPF reading follows the
+SixNG format notes.
+
+The rANS model tables (kBase, kFreq, kRf, kRs, kRn) are those of mdu_minirans.v in Microsoft's silicon-rans
+(https://github.com/microsoft/silicon-rans, commit 2f6827d), as generated into bcpack-rs's src/tables.rs, and the
+per-lane decoder is a port of that file's decoder module. Used under this license:
+
+  MIT License
+
+  Copyright (c) Microsoft Corporation.
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE
+
