@@ -1,4 +1,5 @@
-"""Makes art/text.ttf and art/bold.ttf. usage: python make_fonts.py <SofiaSansCondensed[wght].ttf>   (needs fonttools) VISE loads only U+0020..U+00FF of a font."""
+"""Makes art/text.ttf and art/bold.ttf. usage: python make_fonts.py <SofiaSansCondensed[wght].ttf>   (needs fonttools)
+VISE loads only U+0020..U+00FF of a font."""
 import sys
 from pathlib import Path
 from fontTools import subset

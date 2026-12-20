@@ -1,6 +1,6 @@
 """Runs build/gun_locker.luau against a fake game and draws its window.
-usage: python test.py <luau.exe> <folder for pictures> [icons.bin]   (needs pillow)
-icons.bin is from build/dump_icons.exe; without it the guns are plain boxes."""
+usage: python test.py <luau.exe> <folder for pictures>   (needs pillow)
+The guns are plain boxes: their pictures are in the game only."""
 import re, struct, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -34,21 +34,14 @@ def draw(out, name, lines):
     im.convert("RGB").save(out / f"{name}.png")
 
 
-def fake_icons(path):
+def fake_icons():
     """What the plugin would answer, as Luau code: ICONS and the memory behind it."""
-    if path:
-        data = Path(path).read_bytes()
-        count = struct.unpack_from("<I", data)[0]
-        rows = [struct.unpack_from("<8I", data, 4 + 32 * i) for i in range(count)]
-        start = 4 + 32 * count
-        atlas, full = data[start:start + 1024 * 920 * 4], data[start + 1024 * 920 * 4:]
-    else:
-        sheet, rows, full = Image.new("RGBA", (1024, 920)), [], b"\xa0\xb0\xc0\xff" * (300 * 150)
-        for i, item in enumerate(re.findall(r"\[(0x\w+)\] = .* w = ", (here.parent / "src" / "weapons.txt").read_text(encoding="utf8"))):
-            x, y = i % 5 * 180, i // 5 * 45
-            sheet.paste((160, 176, 192, 255), (x, y, x + 120, y + 40))
-            rows.append((int(item, 16), x, y, 120, 40, 300, 100, 0))
-        atlas = sheet.tobytes()
+    sheet, rows, full = Image.new("RGBA", (1024, 920)), [], b"\xa0\xb0\xc0\xff" * (300 * 150)
+    for i, item in enumerate(re.findall(r"\[(0x\w+)\] = .* w = ", (here.parent / "src" / "weapons.txt").read_text(encoding="utf8"))):
+        x, y = i % 5 * 180, i // 5 * 45
+        sheet.paste((160, 176, 192, 255), (x, y, x + 120, y + 40))
+        rows.append((int(item, 16), x, y, 120, 40, 300, 100, 0))
+    atlas = sheet.tobytes()
     def text(b):  # as it is, only what would end the string is escaped
         for c in b"\\\"\n\r\0":
             b = b.replace(bytes([c]), b"\\%03d" % c)
@@ -63,7 +56,7 @@ if __name__ == "__main__":
     out.mkdir(exist_ok=True)
     t = out / "test_all.luau"
     read = lambda p: p.read_bytes()
-    t.write_bytes(read(here / "test_head.luau") + fake_icons(sys.argv[3] if len(sys.argv) > 3 else None)
+    t.write_bytes(read(here / "test_head.luau") + fake_icons()
         + read(here.parent / "build" / "gun_locker.luau") + read(here / "test_tail.luau"))
     r = subprocess.run([sys.argv[1], str(t)], capture_output=True, encoding="utf8", timeout=120)
     shots, shot, sheets, failed = {}, None, {}, bool(r.returncode)

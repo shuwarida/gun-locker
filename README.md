@@ -56,7 +56,7 @@ Needs Visual Studio 2022 with C++, Python 3 and the VISE SDK.
 | `src\window.luau` | window, mouse, drawing |
 | `src\weapons.txt`, `src\parts.txt` | names of guns and attachments |
 | `plugin\` | cursor, wheel, reading the icons, fonts |
-| `tools\` | scripts that made the fonts, the attachment pictures and the tables |
+| `tools\` | scripts that made the fonts and the attachment pictures |
 
 ## Credits
 

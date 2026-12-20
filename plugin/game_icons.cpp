@@ -14,7 +14,7 @@ struct Image { uint32_t w = 0, h = 0; std::vector<uint32_t> px; }; // RGBA
 
 uint32_t alpha(uint32_t c) { return c >> 24; }
 
-// Cuts off the clear border; the same limit as in tools/measure_icons.py.
+// Cuts off the clear border. The places in src/weapons.txt are measured on the result.
 Image trimmed(const ttpf::Picture& p)
 {
     int x0 = p.width, y0 = p.height, x1 = 0, y1 = 0;
