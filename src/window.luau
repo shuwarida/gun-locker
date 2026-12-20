@@ -27,6 +27,16 @@ local hidden = false -- pause menu, cutscene, black screen: no slots
 local frame_count, frame_at = -1, 0.0
 local release_until = 0.0
 
+-- ViceHook knows fewer key names, and its scripts do not see the mouse: the plugin sends the buttons.
+local KEYS: { [string]: number } = { ESC = 27, PGUP = 33, PGDN = 34 }
+local buttons, buttons_before = 0, 0 -- bit 0 left, bit 1 right
+local function pressed(key: string): boolean
+    if VICEHOOK and key == "RMB" then
+        return bit32.btest(buttons, 2) and not bit32.btest(buttons_before, 2)
+    end
+    return vise.input.just_pressed(VICEHOOK and KEYS[key] or key :: any)
+end
+
 local function bag_x(): number
     return screen_w - 640
 end
@@ -143,6 +153,7 @@ local function set_open(on: boolean)
         opened_at = clock
     else
         release_until = clock + 0.35
+        buttons = 0 -- the plugin sends them only while the window is open
     end
     vise.events.emit("gun_locker.open", on)
 end
@@ -152,6 +163,7 @@ vise.events.on("gun_locker.cursor", function(p: any)
         mx, my = p.x * 1080 / p.h, p.y * 1080 / p.h
         cursor_seen = clock
         system_arrow = p.arrow == true
+        buttons = p.buttons or 0
         if type(p.wheel) == "number" then -- 120 is one notch
             wheel += p.wheel / 120
         end
@@ -231,6 +243,8 @@ local OWN: { { any } } = {
 @@OWN@@
 }
 
+local own_pixels: buffer? = nil -- ViceHook only: the sheet's rows from OWN_Y on
+
 local function unpack_own(pixels: buffer)
     for _, s in OWN do
         local x0, y0, w, h, data = s[2], s[3] + OWN_Y, s[4], s[5], buffer.fromstring(s[7])
@@ -281,11 +295,15 @@ end)
 local function load_pictures()
     local pixels = buffer.create(SHEET * SHEET * 4)
     unpack_own(pixels)
+    if VICEHOOK then
+        own_pixels = buffer.create(SHEET * (SHEET - OWN_Y) * 4)
+        buffer.copy(own_pixels :: buffer, 0, pixels, SHEET * OWN_Y * 4)
+    end
     -- The runner starts drawing only some seconds after the game's first frame; no canvas before that.
     local id: number? = nil
     while true do
         id = id or vise.ui.canvas_create(SHEET, SHEET)
-        if id and vise.ui.canvas_update(id, pixels) then
+        if id and vise.ui.canvas_update(id, pixels, SHEET * 4) then
             break
         end
         vise.wait(250)
@@ -297,8 +315,12 @@ local function load_pictures()
     while not answer and clock - asked < 20 do
         pause()
     end
-    local from, full = tonumber(answer and answer.atlas, 16), tonumber(answer and answer.full, 16)
-    local list, count = tonumber(answer and answer.entries, 16), answer and answer.count or 0
+    if not answer then
+        log("no answer from the plugin, names are shown")
+        return
+    end
+    local from, full = tonumber(answer.atlas, 16), tonumber(answer.full, 16)
+    local list, count = tonumber(answer.entries, 16), answer.count or 0
     local entries = buffer.create(count * 32)
     if not from or not full or not list or count == 0 or not copy(list, entries, 0, count * 32) then
         log("no gun pictures from the plugin, names are shown")
@@ -312,7 +334,7 @@ local function load_pictures()
         lap("pictures")
         pause()
     end
-    if not id or not vise.ui.canvas_update(id, pixels) then
+    if not id or not vise.ui.canvas_update(id, pixels, SHEET * 4) then
         log("the pictures cannot be drawn")
         return
     end
@@ -338,7 +360,7 @@ local function load_big(item: number)
         for y = 0, e.full_h - 1 do
             buffer.copy(pixels, y * BIG_W * 4, rows, y * e.full_w * 4, e.full_w * 4)
         end
-        vise.ui.canvas_update(big, pixels)
+        vise.ui.canvas_update(big, pixels, BIG_W * 4)
     end
 end
 
@@ -392,13 +414,13 @@ end
 local was_left = false
 vise.on_tick(function()
     mark = vise.perf.now_ms()
-    if vise.input.just_pressed("B") then
+    if pressed("B") then
         set_open(not open)
-    elseif open and vise.input.just_pressed("ESC") then
+    elseif open and pressed("ESC") then
         set_open(false)
     end
     for digit = 0, 9 do
-        if vise.input.just_pressed(tostring(digit)) then
+        if pressed(tostring(digit)) then
             local g = if open and cursor_seen >= opened_at then gun_under(mx, my) else nil
             if g then
                 to_digit(g, digit)
@@ -411,7 +433,7 @@ vise.on_tick(function()
             end
         end
     end
-    local left = vise.input.is_down("LMB")
+    local left = if VICEHOOK then bit32.btest(buttons, 1) else vise.input.is_down("LMB")
     if open then
         if left and not was_left then
             mouse_down()
@@ -430,7 +452,7 @@ vise.on_tick(function()
             end
         elseif g then
             selected = g.guid
-            if vise.input.just_pressed("RMB") then
+            if pressed("RMB") then
                 toggle_fav(g)
             end
         end
@@ -438,19 +460,19 @@ vise.on_tick(function()
         wheel -= notches
         if notches ~= 0 and not bar then
             scroll_to(scroll - notches)
-        elseif vise.input.just_pressed("PGDN") then
+        elseif pressed("PGDN") then
             scroll_to(scroll + VIEW - 1)
-        elseif vise.input.just_pressed("PGUP") then
+        elseif pressed("PGUP") then
             scroll_to(scroll - VIEW + 1)
-        elseif vise.input.just_pressed("DOWN") then
+        elseif pressed("DOWN") then
             scroll_to(scroll + 1)
-        elseif vise.input.just_pressed("UP") then
+        elseif pressed("UP") then
             scroll_to(scroll - 1)
         else
             scroll_to(scroll) -- the list may have become shorter
         end
     end
-    was_left = left
+    was_left, buttons_before = left, buttons
     lap("input")
 end)
 
@@ -551,7 +573,7 @@ end)
 
 ------------------------------------------------------------------ drawing
 
-local ui = vise.ui
+@@VICEHOOK@@
 local fonts: { [string]: number } = {}
 local function font(bold: boolean, size: number): number?
     local px = math.clamp(math.round(size * scale), 6, 128)
@@ -576,6 +598,10 @@ end
 -- A rectangle of a canvas, drawn through a clip rectangle.
 local function cut(canvas: number, side_w: number, side_h: number, from: { number }, x: number, y: number, w: number, h: number, r: number, g: number, b: number, a: number)
     x, y, w, h = x * scale, y * scale, w * scale, h * scale
+    if part then
+        part(canvas, from, x, y, w, h, a)
+        return
+    end
     local kx, ky = w / from[3], h / from[4]
     ui.push_clip_rect(x, y, w, h)
     ui.canvas_draw(canvas, x - from[1] * kx, y - from[2] * ky, side_w * kx, side_h * ky, r, g, b, a)
@@ -585,6 +611,11 @@ end
 -- One of the mod's own pictures.
 local function image(name: string, x: number, y: number, w: number, h: number, r: number, g: number, b: number, a: number)
     if sheet and own[name] then
+        local id = if VICEHOOK and (r ~= 1 or g ~= 1 or b ~= 1) then recolor(name, r, g, b) else nil
+        if id then
+            part(id, { 0, 0, own[name][3], own[name][4] }, x * scale, y * scale, w * scale, h * scale, a)
+            return
+        end
         cut(sheet, SHEET, SHEET, own[name], x, y, w, h, r, g, b, a)
     end
 end

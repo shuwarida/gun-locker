@@ -40,8 +40,21 @@ local function log(text: string)
     vise.log(string.sub("[gun-locker] " .. text, 1, 250))
 end
 
+-- ViceHook runs VISE's scripts too, with some differences: see "ViceHook" in window.luau.
+local VICEHOOK = vise.version ~= nil and string.find(vise.version().engine or "", "ViceHook", 1, true) ~= nil
+-- Functions that have no name there, or another one.
+local CODES: { [string]: string } = {
+    ["ANIMSCENE::_IS_CUTSCENE_PLAYING"] = "0x5729033625EDA6F2",
+    ["CAMERA::IS_SCREEN_FADED_OUT"] = "0x20D007B80AB8D37F",
+    ["INVENTORY::_INVENTORY_FIND_GUID_AT_SLOT"] = "0x1CBF7518D855D957",
+    ["INVENTORY::_REMOVE_INVENTORY_GUID_FOR_MOVE"] = "0xD7510256C5C1AE15",
+    ["INVENTORY::_REMOVE_INVENTORY_ITEMS_BY_GUID"] = "0x462AB879AFF3BBB1",
+    ["WEAPON::GET_AMMO_IN_CLIP_BY_INVENTORY_UID"] = "0x767F0AE99870FF7A",
+    ["WEAPON::_GET_CURRENT_PED_WEAPON_GUID"] = "0xC498B5E24B6DE1D7",
+}
+
 local function call(name: string, sig: string, ...: any): any
-    local ok, result = pcall(vise.native.call, name, sig, ...)
+    local ok, result = pcall(vise.native.call, VICEHOOK and CODES[name] or name, sig, ...)
     if not ok then
         log(name .. " failed: " .. tostring(result))
         return nil
