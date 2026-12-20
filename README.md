@@ -2,6 +2,8 @@
 
 Jason's and Lucia's whole weapon locker, anywhere, on `B`. Drag guns to quick slots 1–0 and pull them out with the number keys. Attachments, ammo and magazines stay on every gun.
 
+![The locker window](https://raw.githubusercontent.com/shuwarida/gun-locker/main/docs/screenshot.jpg)
+
 ## Requirements
 
 - GTA VI 1.0.2.1 on the [vodka](https://github.com/skuza-oss/vodka) runner
