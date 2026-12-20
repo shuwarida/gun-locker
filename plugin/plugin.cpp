@@ -79,21 +79,16 @@ void VISE_CALL on_ask(void*, vise_str_view_t, vise_str_view_t)
         });
 }
 
-// Addresses, then item, x, y, w, h in the atlas, full w, h and its first pixel for each picture.
+// Only addresses: the list itself is longer than the runner lets an event be.
 void send_icons(vise::Host& api)
 {
     if (!g_icons.error.empty())
         api.log(VISE_LOG_WARN, ("[gun-locker] no gun pictures: " + g_icons.error).c_str());
-    char part[128];
-    std::snprintf(part, sizeof part, "{\"atlas\":\"%p\",\"full\":\"%p\",\"icons\":[",
-                  static_cast<const void*>(g_icons.atlas.data()), static_cast<const void*>(g_icons.full.data()));
-    std::string json = part;
-    for (const auto& e : g_icons.entries) {
-        std::snprintf(part, sizeof part, "%s[%u,%u,%u,%u,%u,%u,%u,%u]", &e == g_icons.entries.data() ? "" : ",", e.item,
-                      e.x, e.y, e.w, e.h, e.full_w, e.full_h, e.full_at);
-        json += part;
-    }
-    api.emit_event("gun_locker.icons", json + "]}");
+    char json[160];
+    std::snprintf(json, sizeof json, "{\"atlas\":\"%p\",\"full\":\"%p\",\"entries\":\"%p\",\"count\":%zu}",
+                  static_cast<const void*>(g_icons.atlas.data()), static_cast<const void*>(g_icons.full.data()),
+                  static_cast<const void*>(g_icons.entries.data()), g_icons.entries.size());
+    api.emit_event("gun_locker.icons", json);
 }
 
 // text.ttf and bold.ttf from the plugin's resources, if the script's folder has no such file.

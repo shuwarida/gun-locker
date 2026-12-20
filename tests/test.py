@@ -54,8 +54,8 @@ def fake_icons(path):
             b = b.replace(bytes([c]), b"\\%03d" % c)
         return b'buffer.fromstring("' + b + b'")'
     return (b"G.mem[0x10000000] = " + text(atlas) + b"\nG.mem[0x20000000] = " + text(full) + ("\n"
-            'local ICONS = { atlas = "10000000", full = "0x20000000", icons = {'
-            + ", ".join("{ " + ", ".join(map(str, r)) + " }" for r in rows) + "} }\n").encode())
+            f'local ICONS = {{ atlas = "10000000", full = "0000000020000000", entries = "30000000", count = {len(rows)} }}\n'
+            "G.mem[0x30000000] = ").encode() + text(b"".join(struct.pack("<8I", *r) for r in rows)) + b"\n")
 
 
 if __name__ == "__main__":

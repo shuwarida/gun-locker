@@ -7,9 +7,9 @@ local g = {} for i = 1, 10 do g[i] = string.format("%032X", i) end
 local bag = {} for i = 1, 8 do bag[i] = { guid = g[i], hash = hs[i], away = true, parts = i, sum = 0 } if i <= 3 then bag[i].digit = i else bag[i].cell = i - 4 end end
 for _, b in bag do local r = buffer.create(256) tobuf(r, b.guid) buffer.writeu32(r, 0x38, b.parts) local _, s = parts_of(0, r) b.sum = s end
 G.storage["bag-1073741821"] = bag
-G.step(60) ok(G.asked == true and sheet ~= nil and next(icons) == nil, "the plugin is asked, the mod's own pictures are there")
+G.step(10) ok(sheet == nil and #guns == 8, "guns are there before the runner can draw") G.step(90) ok(G.asked == true and #G.canvas == 1 and sheet ~= nil and next(icons) == nil, "the plugin is asked, the mod's own pictures are there")
 G.handlers["gun_locker.icons"](ICONS) G.step(120) ok(next(icons) ~= nil and #G.canvas == 2, "pictures are in memory")
-do local px, e = buffer.fromstring(G.canvas[1].px), ICONS.icons[1] ok(buffer.readu32(px, (e[3] * 1024 + e[2] + 40) * 4) == buffer.readu32(G.mem[0x10000000], (e[3] * 1024 + e[2] + 40) * 4) and own.fav[2] == 920, "and at their places") end
+do local px, list, n = buffer.fromstring(G.canvas[1].px), G.mem[0x30000000], 0 for _ in icons do n += 1 end local at = (buffer.readu32(list, 8) * 1024 + buffer.readu32(list, 4) + 40) * 4 ok(n == ICONS.count and buffer.readu32(px, at) == buffer.readu32(G.mem[0x10000000], at) and own.fav[2] == 920, "and at their places") end
 ok(#guns == 8, "8 guns loaded") 
 G.press("1") ok(G.handg == g[1] and #G.carry == 1, "1 takes gun 1")
 G.press("2") ok(G.handg == g[2] and #G.carry == 1, "2 swaps, one gun on body")

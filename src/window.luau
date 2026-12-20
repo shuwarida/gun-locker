@@ -281,11 +281,16 @@ end)
 local function load_pictures()
     local pixels = buffer.create(SHEET * SHEET * 4)
     unpack_own(pixels)
-    local id = vise.ui.canvas_create(SHEET, SHEET)
-    if not id or not vise.ui.canvas_update(id, pixels) then
-        log("no canvas, no pictures")
-        return
+    -- The runner starts drawing only some seconds after the game's first frame; no canvas before that.
+    local id: number? = nil
+    while true do
+        id = id or vise.ui.canvas_create(SHEET, SHEET)
+        if id and vise.ui.canvas_update(id, pixels) then
+            break
+        end
+        vise.wait(250)
     end
+    mark = vise.perf.now_ms()
     sheet = id
     vise.events.emit("gun_locker.ask_icons", true)
     local asked = clock
@@ -293,7 +298,9 @@ local function load_pictures()
         pause()
     end
     local from, full = tonumber(answer and answer.atlas, 16), tonumber(answer and answer.full, 16)
-    if not from or not full or #answer.icons == 0 then
+    local list, count = tonumber(answer and answer.entries, 16), answer and answer.count or 0
+    local entries = buffer.create(count * 32)
+    if not from or not full or not list or count == 0 or not copy(list, entries, 0, count * 32) then
         log("no gun pictures from the plugin, names are shown")
         return
     end
@@ -305,11 +312,15 @@ local function load_pictures()
         lap("pictures")
         pause()
     end
-    if not vise.ui.canvas_update(id, pixels) then
+    if not id or not vise.ui.canvas_update(id, pixels) then
+        log("the pictures cannot be drawn")
         return
     end
-    for _, e in answer.icons do
-        icons[e[1]] = { x = e[2], y = e[3], w = e[4], h = e[5], full_w = e[6], full_h = e[7], at = full + e[8] * 4 }
+    for at = 0, count * 32 - 1, 32 do
+        local function field(i: number): number
+            return buffer.readu32(entries, at + i * 4)
+        end
+        icons[field(0)] = { x = field(1), y = field(2), w = field(3), h = field(4), full_w = field(5), full_h = field(6), at = full + field(7) * 4 }
     end
     big = vise.ui.canvas_create(BIG_W, BIG_H)
     log("pictures are in memory")
@@ -443,10 +454,17 @@ vise.on_tick(function()
     lap("input")
 end)
 
+-- Apart from the main loop: the locker works while the pictures are on their way.
+vise.on_tick(function()
+    load_pictures()
+    while true do
+        vise.wait(60000)
+    end
+end)
+
 vise.on_tick(function()
     vise.events.emit("gun_locker.open", false)
     log("loaded")
-    load_pictures()
     local next_sync, extra_since = 0.0, -1.0
     while true do
         mark = vise.perf.now_ms()

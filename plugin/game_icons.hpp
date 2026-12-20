@@ -10,6 +10,7 @@ struct GameIcons {
     static constexpr uint32_t side = 1024; // of the canvas the script draws from
     static constexpr uint32_t rows = 920;  // the rest of it belongs to the script's own pictures
 
+    // The script reads this layout too, see load_pictures() in src/window.luau.
     // One picture: where its small copy is in `atlas` and where its full-size pixels start in `full`.
     struct Entry { uint32_t item, x, y, w, h, full_w, full_h, full_at; };
 
