@@ -28,7 +28,6 @@ code = code.replace("@@OWN@@", read("own_pictures.txt").rstrip())
 code = code.replace("@@LOOK@@", "0x%08X, 0x%08X" % (joaat("INPUT_LOOK_LR"), joaat("INPUT_LOOK_UD")))
 
 
-
 def widths(font):
     """Of the characters the mod can show, in 1/1000 of the font's size."""
     font = ImageFont.truetype(str(here / "art" / font), 1000)

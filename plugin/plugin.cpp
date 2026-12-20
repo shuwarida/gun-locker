@@ -183,7 +183,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
     // log only; ViceHook, for one, offers version 1.8.
     if (!host || host->abi_major != VISE_ABI_MAJOR || host->abi_minor < NEEDED_MINOR)
         return VISE_ERR_ABI_MISMATCH;
-    if (const auto s = vise::fill_info(info, "gun-locker", "1.0.0", "shuwarida"); s != VISE_OK)
+    if (const auto s = vise::fill_info(info, "gun-locker", "1.1.0", "shuwarida"); s != VISE_OK)
         return s;
     info->abi_minor = NEEDED_MINOR;
     g_flag = find_unlock_flag(reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr)));
